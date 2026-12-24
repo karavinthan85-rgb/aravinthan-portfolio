@@ -41,6 +41,57 @@ export function submitEnquiryAction({
   return { ok: true, errors: {}, url };
 }
 
+export function clearFieldErrorsOnEdit(errors = {}, field, value) {
+  if (field === 'name' && String(value ?? '').trim().length > 0) {
+    const next = { ...errors };
+    delete next.name;
+    return next;
+  }
+  return errors;
+}
+
+export async function copyEnquiryMessage(
+  text,
+  {
+    clipboardWrite = typeof navigator !== 'undefined' && navigator.clipboard?.writeText
+      ? (value) => navigator.clipboard.writeText(value)
+      : null,
+    fallbackCopy = (value) => {
+      if (typeof document === 'undefined' || !document.body) return false;
+      const temp = document.createElement('textarea');
+      temp.value = value;
+      temp.setAttribute('readonly', '');
+      temp.style.position = 'fixed';
+      temp.style.top = '-9999px';
+      temp.style.left = '-9999px';
+      document.body.appendChild(temp);
+      temp.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } catch {
+        copied = false;
+      }
+      temp.remove();
+      return Boolean(copied);
+    },
+  } = {},
+) {
+  if (typeof clipboardWrite === 'function') {
+    try {
+      await clipboardWrite(text);
+      return { ok: true };
+    } catch {
+      // Fall through to execCommand fallback
+    }
+  }
+  try {
+    return { ok: Boolean(fallbackCopy(text)) };
+  } catch {
+    return { ok: false };
+  }
+}
+
 export function renderClassesPageHtml({ formState, errors = {}, copied = false }) {
   const showGrade = formState.visitorType !== 'Colleague / School';
   const previewText = formatEnquiryMessage(formState);
@@ -63,7 +114,7 @@ export function renderClassesPageHtml({ formState, errors = {}, copied = false }
             <h2 class="section-title">Learning &amp; Mentoring Tracks</h2>
             <p style="color:var(--ink-muted);margin-top:0.35rem;">Pick any track to pre-fill your enquiry below.</p>
           </div>
-          <span class="badge badge-teal">Chennai &amp; Online Mentoring</span>
+          <span class="badge badge-teal">Grades 4–12 · Chennai</span>
         </div>
 
         <div class="grid-2" style="margin-top:1.5rem;">
@@ -134,7 +185,7 @@ export function renderClassesPageHtml({ formState, errors = {}, copied = false }
                 value="${escapeHtml(formState.name)}"
                 data-enquiry-name
               />
-              ${errors.name ? `<div class="form-error" role="alert">${escapeHtml(errors.name)}</div>` : ''}
+              ${errors.name ? `<div class="form-error" data-error-field="name" role="alert">${escapeHtml(errors.name)}</div>` : ''}
             </div>
 
             <div class="form-group">
@@ -196,7 +247,7 @@ export function renderClassesPageHtml({ formState, errors = {}, copied = false }
                   `;
                 }).join('')}
               </div>
-              ${errors.focuses ? `<div class="form-error" role="alert">${escapeHtml(errors.focuses)}</div>` : ''}
+              ${errors.focuses ? `<div class="form-error" data-error-field="focuses" role="alert">${escapeHtml(errors.focuses)}</div>` : ''}
             </div>
 
             <div class="form-group" style="margin-bottom:0.5rem;">
@@ -218,7 +269,7 @@ export function renderClassesPageHtml({ formState, errors = {}, copied = false }
                 ${ICONS.mail(18)} Send via Email
               </button>
               <button type="button" class="btn btn-secondary" data-copy-message>
-                ${ICONS.copy(17)} ${copied ? 'Copied!' : 'Copy Message'}
+                ${ICONS.copy(17)} <span data-copy-label>${copied ? 'Copied!' : 'Copy Message'}</span>
               </button>
             </div>
           </div>
@@ -259,52 +310,58 @@ export function renderClassesPageHtml({ formState, errors = {}, copied = false }
 }
 
 export function bindClassesPageEvents(root, { getState, setState, rerender }) {
-  const updatePreviewOnly = (nextState) => {
-    setState({ formState: nextState, errors: {}, copied: false });
+  const updatePreviewOnly = (field, value) => {
+    const current = getState();
+    const nextFormState = { ...current.formState, [field]: value };
+    const nextErrors = clearFieldErrorsOnEdit(current.errors, field, value);
+    setState({ formState: nextFormState, errors: nextErrors, copied: false });
+
     const preview = root.querySelector('[data-testid="enquiry-preview"]');
     if (preview) {
-      preview.textContent = formatEnquiryMessage(nextState);
+      preview.textContent = formatEnquiryMessage(nextFormState);
     }
-    root.querySelectorAll('.form-error').forEach((el) => el.remove());
+    if (!nextErrors.name) {
+      root.querySelector('[data-error-field="name"]')?.remove();
+    }
+    const copyLabel = root.querySelector('[data-copy-label]');
+    if (copyLabel) {
+      copyLabel.textContent = 'Copy Message';
+    }
   };
 
   const nameInput = root.querySelector('[data-enquiry-name]');
   if (nameInput) {
-    nameInput.addEventListener('input', (e) => {
-      const current = getState();
-      updatePreviewOnly({ ...current.formState, name: e.target.value });
-    });
+    nameInput.addEventListener('input', (e) => updatePreviewOnly('name', e.target.value));
   }
 
   const noteInput = root.querySelector('[data-enquiry-note]');
   if (noteInput) {
-    noteInput.addEventListener('input', (e) => {
-      const current = getState();
-      updatePreviewOnly({ ...current.formState, note: e.target.value });
-    });
+    noteInput.addEventListener('input', (e) => updatePreviewOnly('note', e.target.value));
   }
 
   root.querySelectorAll('[data-visitor-type]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const current = getState();
+      const val = btn.getAttribute('data-visitor-type');
       setState({
         ...current,
-        formState: { ...current.formState, visitorType: btn.getAttribute('data-visitor-type') },
+        formState: { ...current.formState, visitorType: val },
         copied: false,
       });
-      rerender();
+      rerender(`[data-visitor-type="${CSS.escape(val)}"]`);
     });
   });
 
   root.querySelectorAll('[data-student-grade]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const current = getState();
+      const val = btn.getAttribute('data-student-grade');
       setState({
         ...current,
-        formState: { ...current.formState, grade: btn.getAttribute('data-student-grade') },
+        formState: { ...current.formState, grade: val },
         copied: false,
       });
-      rerender();
+      rerender(`[data-student-grade="${CSS.escape(val)}"]`);
     });
   });
 
@@ -312,13 +369,15 @@ export function bindClassesPageEvents(root, { getState, setState, rerender }) {
     btn.addEventListener('click', () => {
       const current = getState();
       const focus = btn.getAttribute('data-focus-option');
+      const nextErrors = { ...current.errors };
+      delete nextErrors.focuses;
       setState({
         ...current,
         formState: toggleFocusSelection(current.formState, focus),
-        errors: { ...current.errors, focuses: undefined },
+        errors: nextErrors,
         copied: false,
       });
-      rerender();
+      rerender(`[data-focus-option="${CSS.escape(focus)}"]`);
     });
   });
 
@@ -326,13 +385,15 @@ export function bindClassesPageEvents(root, { getState, setState, rerender }) {
     btn.addEventListener('click', () => {
       const current = getState();
       const focus = btn.getAttribute('data-select-track');
+      const nextErrors = { ...current.errors };
+      delete nextErrors.focuses;
       setState({
         ...current,
         formState: selectTrackFocus(current.formState, focus),
-        errors: { ...current.errors, focuses: undefined },
+        errors: nextErrors,
         copied: false,
       });
-      rerender();
+      rerender('#enquiry-name');
       const section = document.getElementById('enquiry');
       section?.scrollIntoView?.({ behavior: 'smooth' });
     });
@@ -345,7 +406,7 @@ export function bindClassesPageEvents(root, { getState, setState, rerender }) {
       const result = submitEnquiryAction({ channel: 'whatsapp', state: current.formState });
       if (!result.ok) {
         setState({ ...current, errors: result.errors });
-        rerender();
+        rerender(result.errors.name ? '#enquiry-name' : '[data-send-whatsapp]');
       }
     });
   }
@@ -357,7 +418,7 @@ export function bindClassesPageEvents(root, { getState, setState, rerender }) {
       const result = submitEnquiryAction({ channel: 'email', state: current.formState });
       if (!result.ok) {
         setState({ ...current, errors: result.errors });
-        rerender();
+        rerender(result.errors.name ? '#enquiry-name' : '[data-send-email]');
       }
     });
   }
@@ -365,20 +426,13 @@ export function bindClassesPageEvents(root, { getState, setState, rerender }) {
   const copyBtn = root.querySelector('[data-copy-message]');
   if (copyBtn) {
     copyBtn.addEventListener('click', async () => {
-      const current = getState();
-      const text = formatEnquiryMessage(current.formState);
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        const temp = document.createElement('textarea');
-        temp.value = text;
-        document.body.appendChild(temp);
-        temp.select();
-        document.execCommand('copy');
-        temp.remove();
+      const text = formatEnquiryMessage(getState().formState);
+      const res = await copyEnquiryMessage(text);
+      if (res.ok) {
+        const latest = getState();
+        setState({ ...latest, copied: true });
+        rerender('[data-copy-message]');
       }
-      setState({ ...current, copied: true });
-      rerender();
     });
   }
 }

@@ -405,7 +405,7 @@ export const FLAGSHIP_EVENTS = [
     season: '2023–2024',
     name: 'Robolution 2024',
     year: '2024',
-    role: 'Founder & Lead Organizer',
+    role: 'Conceptualized & Led Event',
     summary:
       'Flagship intra-school and inter-school robotics event launching a recurring annual culture of student innovation and live demonstrations.',
     photo: {
@@ -685,7 +685,7 @@ export const MENTORING_TRACKS = [
   {
     id: 'track-vr-ai',
     title: 'VR Simulation & Emerging Tech',
-    grades: 'Grades 6–12',
+    grades: 'Grades 4–12',
     summary:
       'Explore immersive virtual prototyping alongside practical introductions to Python, computer vision, and modern robotics concepts.',
     topics: ['VR Simulation', 'Python & OpenCV Basics', 'ROS / Gazebo Concepts', 'Design Thinking'],

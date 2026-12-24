@@ -212,16 +212,18 @@ export function bindAchievementsPageEvents(root, { getState, setState, rerender 
   root.querySelectorAll('[data-season-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const current = getState();
-      setState({ ...current, season: btn.getAttribute('data-season-filter') });
-      rerender();
+      const val = btn.getAttribute('data-season-filter');
+      setState({ ...current, season: val });
+      rerender(`[data-season-filter="${CSS.escape(val)}"]`);
     });
   });
 
   root.querySelectorAll('[data-category-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const current = getState();
-      setState({ ...current, category: btn.getAttribute('data-category-filter') });
-      rerender();
+      const val = btn.getAttribute('data-category-filter');
+      setState({ ...current, category: val });
+      rerender(`[data-category-filter="${CSS.escape(val)}"]`);
     });
   });
 
@@ -229,7 +231,7 @@ export function bindAchievementsPageEvents(root, { getState, setState, rerender 
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
       setState({ season: 'ALL', category: 'ALL' });
-      rerender();
+      rerender('[data-season-filter="ALL"]');
     });
   }
 }

@@ -4,7 +4,7 @@
   --surface-warm: #f4efe6;
   --ink: #0f172a;
   --ink-muted: #475569;
-  --ink-subtle: #64748b;
+  --ink-subtle: #4b5563;
   --teal: #0e7490;
   --teal-dark: #0a5870;
   --teal-soft: #ecfeff;
@@ -281,13 +281,13 @@ button, input, select, textarea {
 }
 
 .btn-amber {
-  background: var(--amber);
+  background: var(--amber-dark);
   color: #fff;
-  box-shadow: 0 4px 14px rgba(217, 119, 6, 0.25);
+  box-shadow: 0 4px 14px rgba(180, 83, 9, 0.25);
 }
 
 .btn-amber:hover {
-  background: var(--amber-dark);
+  background: #92400e;
 }
 
 .btn-whatsapp {

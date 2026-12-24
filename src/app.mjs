@@ -58,6 +58,48 @@ export function parseRouteFromLocation(pathname, hash, basePath = '/', useHash =
   return { route: resolveRoute(relativePath), hash: anchor };
 }
 
+export function normalizeLocationForUnknownRoute({
+  pathname,
+  hash,
+  basePath = '/',
+  useHash = false,
+  replaceUrl,
+}) {
+  if (useHash) {
+    const stripped = String(hash ?? '').replace(/^#/, '');
+    if (!stripped) return false;
+    const [routePart] = stripped.split('#');
+    const cleaned = String(routePart ?? '/').replace(/\/+$/, '') || '/';
+    if (!VALID_ROUTES.has(cleaned)) {
+      replaceUrl('#/');
+      return true;
+    }
+    return false;
+  }
+
+  const normalizedBase = basePath === '/' ? '' : basePath.replace(/\/+$/, '');
+  let relativePath = String(pathname ?? '/');
+  if (normalizedBase && relativePath.startsWith(normalizedBase)) {
+    relativePath = relativePath.slice(normalizedBase.length) || '/';
+  }
+  const cleaned = relativePath.replace(/\/+$/, '') || '/';
+  if (!VALID_ROUTES.has(cleaned)) {
+    replaceUrl(formatRouteHref('/', { useHash: false, basePath }));
+    return true;
+  }
+  return false;
+}
+
+export function restoreFocus(root, selector) {
+  if (!root || !selector || typeof root.querySelector !== 'function') return false;
+  const target = root.querySelector(selector);
+  if (target && typeof target.focus === 'function') {
+    target.focus();
+    return true;
+  }
+  return false;
+}
+
 export function renderAppAtRoute({
   route = '/',
   state = createAppState(),
@@ -124,7 +166,21 @@ export function mountApp(root, options = {}) {
   const getCurrentLocation = () =>
     parseRouteFromLocation(window.location.pathname, window.location.hash, basePath, isFileOrStandalone);
 
-  const render = (scrollAfter = false) => {
+  const render = (scrollAfter = false, focusSelector = null) => {
+    normalizeLocationForUnknownRoute({
+      pathname: window.location.pathname,
+      hash: window.location.hash,
+      basePath,
+      useHash: isFileOrStandalone,
+      replaceUrl: (nextUrl) => {
+        if (isFileOrStandalone) {
+          window.history.replaceState({}, '', nextUrl);
+        } else {
+          window.history.replaceState({}, '', nextUrl);
+        }
+      },
+    });
+
     const { route, hash } = getCurrentLocation();
     document.title = PAGE_TITLES[route] ?? PAGE_TITLES['/'];
 
@@ -141,7 +197,7 @@ export function mountApp(root, options = {}) {
     if (toggleBtn) {
       toggleBtn.addEventListener('click', () => {
         state.menuOpen = toggleMobileMenuState(state.menuOpen);
-        render(false);
+        render(false, '[data-menu-toggle]');
       });
     }
 
@@ -163,14 +219,14 @@ export function mountApp(root, options = {}) {
         setState: (next) => {
           state.achievements = next;
         },
-        rerender: () => render(false),
+        rerender: (sel) => render(false, sel),
       });
     } else if (route === '/projects') {
       bindProjectsPageEvents(root, {
         setState: (next) => {
           state.projects = next;
         },
-        rerender: () => render(false),
+        rerender: (sel) => render(false, sel),
       });
     } else if (route === '/classes') {
       bindClassesPageEvents(root, {
@@ -178,8 +234,12 @@ export function mountApp(root, options = {}) {
         setState: (next) => {
           state.classes = next;
         },
-        rerender: () => render(false),
+        rerender: (sel) => render(false, sel),
       });
+    }
+
+    if (focusSelector) {
+      restoreFocus(root, focusSelector);
     }
 
     if (scrollAfter) {

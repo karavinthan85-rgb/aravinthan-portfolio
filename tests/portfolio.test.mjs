@@ -51,4 +51,13 @@ describe('portfolio data fidelity', () => {
       assert.match(slot.path, /^photos\/[a-z0-9-]+\.jpg$/);
     }
   });
+
+  it('uses resume-accurate event roles and consistent Grades 4–12 track labels', () => {
+    const robolution = FLAGSHIP_EVENTS.find((e) => e.id === 'robolution-2024');
+    assert.ok(robolution);
+    assert.doesNotMatch(robolution.role, /founder/i);
+    for (const track of MENTORING_TRACKS) {
+      assert.match(track.grades, /Grades 4–12/);
+    }
+  });
 });

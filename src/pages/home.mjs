@@ -116,9 +116,9 @@ export function renderHomePageHtml({ baseUrl, useHash = false, basePath = '/' } 
           </a>
         </div>
 
-        <div class="grid-3" style="margin-top:1.5rem;">
+        <div class="grid-2" style="margin-top:1.5rem;">
           ${featuredWins
-            .slice(0, 3)
+            .slice(0, 4)
             .map(
               (win) => `
                 <article class="card">

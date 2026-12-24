@@ -118,8 +118,9 @@ export function renderProjectsPageHtml({
 export function bindProjectsPageEvents(root, { setState, rerender }) {
   root.querySelectorAll('[data-project-tab]').forEach((tab) => {
     tab.addEventListener('click', () => {
-      setState({ activeTab: tab.getAttribute('data-project-tab') });
-      rerender();
+      const val = tab.getAttribute('data-project-tab');
+      setState({ activeTab: val });
+      rerender(`[data-project-tab="${CSS.escape(val)}"]`);
     });
   });
 }

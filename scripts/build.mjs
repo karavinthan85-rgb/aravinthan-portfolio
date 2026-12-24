@@ -34,11 +34,12 @@ const rawIndex = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
 const builtIndex = rawIndex
   .replace(
     '<link rel="stylesheet" href="./styles.css" />',
-    `<script>window.__APP_BASE_PATH__ = ${JSON.stringify(basePath)};</script>\n    <link rel="stylesheet" href="${basePath}styles.css" />`,
+    () =>
+      `<script>window.__APP_BASE_PATH__ = ${JSON.stringify(basePath)};</script>\n    <link rel="stylesheet" href="${basePath}styles.css" />`,
   )
   .replace(
     '<script type="module" src="./src/main.mjs"></script>',
-    `<script type="module" src="${basePath}src/main.mjs"></script>`,
+    () => `<script type="module" src="${basePath}src/main.mjs"></script>`,
   );
 
 fs.writeFileSync(path.join(distDir, 'index.html'), builtIndex, 'utf8');
@@ -67,7 +68,7 @@ const bundledJs = moduleOrder
     const code = fs.readFileSync(path.join(rootDir, relPath), 'utf8');
     return code
       .replace(/^import[\s\S]*?from\s+['"][^'"]+['"];\s*$/gm, '')
-      .replace(/^export\s+(?=(const|let|var|function|class)\b)/gm, '');
+      .replace(/^export\s+(?=(?:async\s+)?(?:const|let|var|function|class)\b)/gm, '');
   })
   .join('\n\n');
 
@@ -75,11 +76,12 @@ const rawCss = fs.readFileSync(path.join(rootDir, 'styles.css'), 'utf8');
 const standaloneHtml = rawIndex
   .replace(
     '<link rel="stylesheet" href="./styles.css" />',
-    `<style>\n${rawCss}\n</style>\n    <script>window.__APP_USE_HASH__ = true; window.__APP_BASE_PATH__ = './';</script>`,
+    () =>
+      `<style>\n${rawCss}\n</style>\n    <script>window.__APP_USE_HASH__ = true; window.__APP_BASE_PATH__ = './';</script>`,
   )
   .replace(
     '<script type="module" src="./src/main.mjs"></script>',
-    `<script>\n(() => {\n${bundledJs}\n})();\n</script>`,
+    () => `<script>\n(() => {\n${bundledJs}\n})();\n</script>`,
   );
 
 fs.writeFileSync(path.join(distDir, 'standalone-preview.html'), standaloneHtml, 'utf8');

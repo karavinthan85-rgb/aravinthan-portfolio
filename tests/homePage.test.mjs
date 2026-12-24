@@ -15,5 +15,8 @@ describe('HomePage', () => {
     const audienceCards = html.match(/data-testid="audience-card"/g) ?? [];
     assert.equal(audienceCards.length, 4);
     assert.match(html, /H2GP World Finals, Switzerland/);
+    assert.match(html, /Fastest Pit Stop Award/);
+    assert.match(html, /1st Place – Energy/);
+    assert.match(html, /World Robotics Championship/);
   });
 });

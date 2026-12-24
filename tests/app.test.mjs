@@ -5,6 +5,8 @@ import {
   parseRouteFromLocation,
   renderAppAtRoute,
   createAppState,
+  normalizeLocationForUnknownRoute,
+  restoreFocus,
 } from '../src/app.mjs';
 
 describe('App routing & multi-page integration', () => {
@@ -33,6 +35,52 @@ describe('App routing & multi-page integration', () => {
     assert.equal(resolveRoute('/about'), '/');
     const html = renderAppAtRoute({ route: '/unknown-route', state: createAppState(), basePath: '/' });
     assert.equal((html.match(/data-testid="audience-card"/g) ?? []).length, 4);
+  });
+
+  it('replaces address bar URL when visiting an unknown path in history or hash mode', () => {
+    const replaced = [];
+    normalizeLocationForUnknownRoute({
+      pathname: '/about',
+      hash: '',
+      basePath: '/',
+      useHash: false,
+      replaceUrl: (next) => replaced.push(next),
+    });
+    assert.deepEqual(replaced, ['/']);
+
+    const validReplaced = [];
+    normalizeLocationForUnknownRoute({
+      pathname: '/journey',
+      hash: '',
+      basePath: '/',
+      useHash: false,
+      replaceUrl: (next) => validReplaced.push(next),
+    });
+    assert.deepEqual(validReplaced, []);
+
+    const hashReplaced = [];
+    normalizeLocationForUnknownRoute({
+      pathname: '/index.html',
+      hash: '#/unknown',
+      basePath: '/',
+      useHash: true,
+      replaceUrl: (next) => hashReplaced.push(next),
+    });
+    assert.deepEqual(hashReplaced, ['#/']);
+  });
+
+  it('restores keyboard focus to matching selector after rerender', () => {
+    let focused = false;
+    const mockRoot = {
+      querySelector(sel) {
+        return sel === '[data-project-tab="build"]'
+          ? { focus: () => { focused = true; } }
+          : null;
+      },
+    };
+    assert.equal(restoreFocus(mockRoot, '[data-project-tab="build"]'), true);
+    assert.equal(focused, true);
+    assert.equal(restoreFocus(mockRoot, '[data-missing]'), false);
   });
 
   it('parses root paths, subpath deployments, and hash routes with section anchors', () => {
