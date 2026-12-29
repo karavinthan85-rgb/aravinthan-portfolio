@@ -13,7 +13,10 @@ Every photo slot across your portfolio automatically shows tailored visual artwo
 | Filename (`public/photos/...`) | Page & Section | Recommended Aspect Ratio | Suggested Size |
 |---|---|---|---|
 | `portrait.jpg` | Home Hero | Portrait (4:5) | 800 × 1000 px |
-| `journey-1-ug.jpg` | Journey — Chapter 1 (UG Automobile Engg) | Landscape (4:3) | 960 × 720 px |
+| `journey-1-ug.jpg` | Journey — Chapter 1 (UG · Formula Student Spain Banner) | Landscape (4:3) | 960 × 720 px |
+| `journey-1-ug-pit.jpg` | Journey — Chapter 1 (UG · Formula Student Spain Pit Garage) | Landscape (4:3) | 960 × 720 px |
+| `journey-1-ug-grid.jpg` | Journey — Chapter 1 (UG · Formula Student Spain Circuit Grid) | Landscape (4:3) | 960 × 720 px |
+| `journey-1-ug-paddock.jpg` | Journey — Chapter 1 (UG · Formula Student Spain Paddock) | Landscape (4:3) | 960 × 720 px |
 | `journey-2-fiat.jpg` | Journey — Chapter 2 (FIAT Sales) | Landscape (4:3) | 960 × 720 px |
 | `journey-3-riverside.jpg` | Journey — Chapter 3 (Riverside 3D Trainer) | Landscape (4:3) | 960 × 720 px |
 | `journey-4-mindbox.jpg` | Journey — Chapter 4 (SRM Mindbox Faculty) | Landscape (4:3) | 960 × 720 px |
