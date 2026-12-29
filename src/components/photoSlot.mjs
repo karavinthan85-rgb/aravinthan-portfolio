@@ -79,3 +79,74 @@ export function attachPhotoSlotFallbacks(root, slotsById) {
     }
   });
 }
+
+export function resolveGalleryIndex(index, length) {
+  if (!Number.isInteger(length) || length <= 0) return 0;
+  const numeric = Number(index);
+  if (!Number.isFinite(numeric)) return 0;
+  const truncated = Math.trunc(numeric);
+  return ((truncated % length) + length) % length;
+}
+
+export function renderPhotoGalleryHtml(
+  photos,
+  { chapterId = '', label = '', activeIndex = 0, baseUrl } = {},
+) {
+  if (!Array.isArray(photos) || photos.length === 0) return '';
+  if (photos.length === 1) {
+    return renderPhotoSlotHtml(photos[0], { baseUrl });
+  }
+
+  const safeIndex = resolveGalleryIndex(activeIndex, photos.length);
+  const activePhoto = photos[safeIndex];
+  const groupLabel = label || 'Photo gallery';
+
+  return `
+    <div class="photo-gallery" data-photo-gallery="${escapeHtml(chapterId)}">
+      <button
+        type="button"
+        class="photo-gallery-trigger"
+        data-gallery-open="${escapeHtml(chapterId)}"
+        data-gallery-index="${safeIndex}"
+        aria-label="${escapeHtml(`View full-size photo: ${activePhoto.caption}`)}"
+      >
+        ${renderPhotoSlotHtml(activePhoto, { baseUrl })}
+        <span class="photo-gallery-badge mono" aria-hidden="true">
+          ${ICONS.expand(14)} ${safeIndex + 1} / ${photos.length}
+        </span>
+      </button>
+
+      <div class="photo-gallery-meta">
+        ${label ? `<div class="photo-gallery-label mono">${escapeHtml(label)}</div>` : ''}
+        <div class="photo-gallery-caption">${escapeHtml(activePhoto.caption)}</div>
+      </div>
+
+      <div class="photo-gallery-thumbs" role="group" aria-label="${escapeHtml(groupLabel)}">
+        ${photos
+          .map((photo, idx) => {
+            const thumbSrc = resolveAssetUrl(photo.path, baseUrl);
+            const isActive = idx === safeIndex;
+            return `
+              <button
+                type="button"
+                class="photo-thumb"
+                data-gallery-chapter="${escapeHtml(chapterId)}"
+                data-gallery-thumb="${idx}"
+                aria-pressed="${isActive ? 'true' : 'false'}"
+                aria-label="${escapeHtml(`Show photo ${idx + 1} of ${photos.length}: ${photo.caption}`)}"
+              >
+                <img
+                  class="photo-thumb-img"
+                  src="${escapeHtml(thumbSrc)}"
+                  alt="${escapeHtml(photo.alt)}"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </button>
+            `.trim();
+          })
+          .join('')}
+      </div>
+    </div>
+  `.trim();
+}

@@ -1,6 +1,39 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderJourneyPageHtml } from '../src/pages/journey.mjs';
+import { renderJourneyPageHtml, bindJourneyPageEvents } from '../src/pages/journey.mjs';
+
+function createMockElement(attrs = {}) {
+  const listeners = new Map();
+  return {
+    attrs: { ...attrs },
+    textContent: '',
+    open: false,
+    getAttribute(name) {
+      return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
+    },
+    setAttribute(name, val) {
+      this.attrs[name] = String(val);
+    },
+    removeAttribute(name) {
+      delete this.attrs[name];
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    dispatch(type, event = {}) {
+      for (const fn of listeners.get(type) ?? []) {
+        fn({ target: this, preventDefault() {}, ...event });
+      }
+    },
+    showModal() {
+      this.open = true;
+    },
+    close() {
+      this.open = false;
+    },
+  };
+}
 
 describe('JourneyPage', () => {
   it('renders 7 chapter jump pills, all timeline milestones in order, and 5 skill groups', () => {
@@ -22,5 +55,99 @@ describe('JourneyPage', () => {
     assert.doesNotMatch(html.toLowerCase(), /economical constraint|financial constraint/);
     const skillGroups = html.match(/data-testid="skill-group"/g) ?? [];
     assert.equal(skillGroups.length, 5);
+  });
+
+  it('renders Formula Student Spain 4-photo gallery for Chapter 01, respects selectedPhotoByChapter and baseUrl, and keeps chapters 02-07 single-photo', () => {
+    const html = renderJourneyPageHtml({
+      baseUrl: '/aravinthan-portfolio/',
+      useHash: false,
+      basePath: '/aravinthan-portfolio/',
+      selectedPhotoByChapter: { 'ug-automobile': 2 },
+    });
+
+    assert.match(html, /Participation in Formula Student Spain/);
+    assert.match(html, /src="\/aravinthan-portfolio\/photos\/journey-1-ug-grid\.jpg"/);
+    assert.match(html, /data-gallery-chapter="ug-automobile"[^>]*data-gallery-thumb="2"[^>]*aria-pressed="true"/);
+    assert.equal((html.match(/data-gallery-thumb="/g) ?? []).length, 4);
+    assert.match(html, /<dialog\b[^>]*data-lightbox-dialog/);
+    assert.match(html, /data-photo-slot="journey-2-fiat"/);
+    assert.doesNotMatch(html, /data-gallery-chapter="fiat-sales"/);
+  });
+
+  it('wires thumbnail switching with focus selector and lightbox open/wrap-around/close events', () => {
+    let journeyState = { selectedPhotoByChapter: { 'ug-automobile': 0 } };
+    const rerendered = [];
+
+    const thumbBtn = createMockElement({
+      'data-gallery-chapter': 'ug-automobile',
+      'data-gallery-thumb': '2',
+    });
+    const openBtn = createMockElement({
+      'data-gallery-open': 'ug-automobile',
+      'data-gallery-index': '0',
+    });
+    const dialog = createMockElement({ 'data-lightbox-dialog': '' });
+    const imgEl = createMockElement();
+    const captionEl = createMockElement();
+    const counterEl = createMockElement();
+    const prevBtn = createMockElement();
+    const nextBtn = createMockElement();
+    const closeBtn = createMockElement();
+
+    dialog.querySelector = (sel) => ({
+      '[data-lightbox-img]': imgEl,
+      '[data-lightbox-caption]': captionEl,
+      '[data-lightbox-counter]': counterEl,
+      '[data-lightbox-prev]': prevBtn,
+      '[data-lightbox-next]': nextBtn,
+      '[data-lightbox-close]': closeBtn,
+    }[sel] ?? null);
+
+    const mockRoot = {
+      querySelectorAll(sel) {
+        if (sel === '[data-jump-target]') return [];
+        if (sel === '[data-gallery-thumb]') return [thumbBtn];
+        if (sel === '[data-gallery-open]') return [openBtn];
+        return [];
+      },
+      querySelector(sel) {
+        if (sel === '[data-lightbox-dialog]') return dialog;
+        return null;
+      },
+    };
+
+    bindJourneyPageEvents(mockRoot, {
+      getState: () => journeyState,
+      setState: (next) => {
+        journeyState = next;
+      },
+      rerender: (sel) => rerendered.push(sel),
+      baseUrl: '/aravinthan-portfolio/',
+    });
+
+    thumbBtn.dispatch('click');
+    assert.equal(journeyState.selectedPhotoByChapter['ug-automobile'], 2);
+    assert.deepEqual(rerendered, ['[data-gallery-chapter="ug-automobile"][data-gallery-thumb="2"]']);
+
+    openBtn.dispatch('click');
+    assert.equal(dialog.open, true);
+    assert.equal(imgEl.getAttribute('src'), '/aravinthan-portfolio/photos/journey-1-ug.jpg');
+    assert.equal(counterEl.textContent, '1 / 4');
+
+    prevBtn.dispatch('click');
+    assert.equal(imgEl.getAttribute('src'), '/aravinthan-portfolio/photos/journey-1-ug-paddock.jpg');
+    assert.equal(counterEl.textContent, '4 / 4');
+
+    nextBtn.dispatch('click');
+    assert.equal(imgEl.getAttribute('src'), '/aravinthan-portfolio/photos/journey-1-ug.jpg');
+    assert.equal(counterEl.textContent, '1 / 4');
+
+    dialog.dispatch('click', { target: dialog });
+    assert.equal(dialog.open, false);
+
+    openBtn.dispatch('click');
+    assert.equal(dialog.open, true);
+    closeBtn.dispatch('click');
+    assert.equal(dialog.open, false);
   });
 });
