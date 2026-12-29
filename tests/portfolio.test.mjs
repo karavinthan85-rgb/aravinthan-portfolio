@@ -60,4 +60,26 @@ describe('portfolio data fidelity', () => {
       assert.match(track.grades, /Grades 4–12/);
     }
   });
+
+  it('includes Formula Student Spain gallery with 4 photos under UG Automobile Engineering and registers all in PHOTO_SLOTS_CATALOG', () => {
+    const ug = JOURNEY_CHAPTERS.find((c) => c.id === 'ug-automobile');
+    assert.ok(ug);
+    assert.equal(ug.galleryLabel, 'Participation in Formula Student Spain');
+    assert.equal(ug.gallery?.length, 4);
+    assert.equal(ug.gallery[0].id, ug.photo.id);
+    assert.deepEqual(
+      ug.gallery.map((s) => s.path),
+      [
+        'photos/journey-1-ug.jpg',
+        'photos/journey-1-ug-pit.jpg',
+        'photos/journey-1-ug-grid.jpg',
+        'photos/journey-1-ug-paddock.jpg',
+      ],
+    );
+    assert.match(ug.summary, /Formula Student Spain/);
+    const catalogIds = new Set(PHOTO_SLOTS_CATALOG.map((s) => s.id));
+    for (const slot of ug.gallery) {
+      assert.ok(catalogIds.has(slot.id), `Missing ${slot.id} in PHOTO_SLOTS_CATALOG`);
+    }
+  });
 });

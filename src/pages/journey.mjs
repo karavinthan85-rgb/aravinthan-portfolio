@@ -4,11 +4,22 @@ import {
   SKILL_GROUPS,
 } from '../data/portfolio.mjs';
 import { escapeHtml } from '../lib/html.mjs';
+import { resolveAssetUrl } from '../lib/assets.mjs';
 import { ICONS } from '../components/icons.mjs';
-import { renderPhotoSlotHtml } from '../components/photoSlot.mjs';
+import {
+  renderPhotoSlotHtml,
+  renderPhotoSlotFallbackHtml,
+  renderPhotoGalleryHtml,
+  resolveGalleryIndex,
+} from '../components/photoSlot.mjs';
 import { formatRouteHref } from '../components/layout.mjs';
 
-export function renderJourneyPageHtml({ baseUrl, useHash = false, basePath = '/' } = {}) {
+export function renderJourneyPageHtml({
+  baseUrl,
+  useHash = false,
+  basePath = '/',
+  selectedPhotoByChapter = {},
+} = {}) {
   const routingOpts = { useHash, basePath };
 
   return `
@@ -51,6 +62,16 @@ export function renderJourneyPageHtml({ baseUrl, useHash = false, basePath = '/'
               .filter(Boolean)
               .join(' ');
 
+            const mediaHtml =
+              chapter.gallery && chapter.gallery.length > 1
+                ? renderPhotoGalleryHtml(chapter.gallery, {
+                    chapterId: chapter.id,
+                    label: chapter.galleryLabel,
+                    activeIndex: selectedPhotoByChapter[chapter.id] ?? 0,
+                    baseUrl,
+                  })
+                : renderPhotoSlotHtml(chapter.photo, { baseUrl });
+
             return `
               <article id="chapter-${escapeHtml(chapter.id)}" class="${cardClasses}">
                 <div>
@@ -86,7 +107,7 @@ export function renderJourneyPageHtml({ baseUrl, useHash = false, basePath = '/'
                 </div>
 
                 <div>
-                  ${renderPhotoSlotHtml(chapter.photo, { baseUrl })}
+                  ${mediaHtml}
                 </div>
               </article>
             `;
@@ -156,15 +177,178 @@ export function renderJourneyPageHtml({ baseUrl, useHash = false, basePath = '/'
         </div>
       </div>
     </section>
+
+    <dialog class="lightbox-dialog" data-lightbox-dialog aria-label="Photo gallery viewer">
+      <div class="lightbox-body">
+        <div class="lightbox-header">
+          <span class="mono lightbox-counter" data-lightbox-counter></span>
+          <button type="button" class="btn btn-secondary lightbox-close-btn" data-lightbox-close aria-label="Close photo viewer">
+            ${ICONS.close(18)} Close
+          </button>
+        </div>
+        <img class="lightbox-img" data-lightbox-img alt="" />
+        <div class="lightbox-fallback" data-lightbox-fallback hidden></div>
+        <div class="lightbox-footer">
+          <p class="lightbox-caption" data-lightbox-caption></p>
+          <div class="lightbox-controls">
+            <button type="button" class="btn btn-secondary" data-lightbox-prev aria-label="Previous photo">
+              ${ICONS.chevronLeft(18)} Prev
+            </button>
+            <button type="button" class="btn btn-secondary" data-lightbox-next aria-label="Next photo">
+              Next ${ICONS.chevronRight(18)}
+            </button>
+          </div>
+        </div>
+      </div>
+    </dialog>
   `.trim();
 }
 
-export function bindJourneyPageEvents(root) {
+export function bindJourneyPageEvents(
+  root,
+  { getState, setState, rerender, baseUrl = '/' } = {},
+) {
   root.querySelectorAll('[data-jump-target]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetId = btn.getAttribute('data-jump-target');
       const target = targetId ? document.getElementById(targetId) : null;
       target?.scrollIntoView?.({ behavior: 'smooth' });
     });
+  });
+
+  root.querySelectorAll('[data-gallery-thumb]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const chapterId = btn.getAttribute('data-gallery-chapter');
+      const index = Number(btn.getAttribute('data-gallery-thumb'));
+      if (!chapterId || !setState || !rerender) return;
+      const current = getState ? getState() : { selectedPhotoByChapter: {} };
+      setState({
+        ...current,
+        selectedPhotoByChapter: {
+          ...(current.selectedPhotoByChapter ?? {}),
+          [chapterId]: index,
+        },
+      });
+      rerender(`[data-gallery-chapter="${chapterId}"][data-gallery-thumb="${index}"]`);
+    });
+  });
+
+  const dialog = root.querySelector?.('[data-lightbox-dialog]');
+  if (!dialog) return;
+
+  const imgEl = dialog.querySelector('[data-lightbox-img]');
+  const fallbackEl = dialog.querySelector('[data-lightbox-fallback]');
+  const captionEl = dialog.querySelector('[data-lightbox-caption]');
+  const counterEl = dialog.querySelector('[data-lightbox-counter]');
+  const prevBtn = dialog.querySelector('[data-lightbox-prev]');
+  const nextBtn = dialog.querySelector('[data-lightbox-next]');
+  const closeBtn = dialog.querySelector('[data-lightbox-close]');
+
+  let activePhotos = [];
+  let activeIndex = 0;
+  let lastTrigger = null;
+
+  const showLightboxFallback = (photo) => {
+    if (imgEl) imgEl.hidden = true;
+    if (fallbackEl) {
+      fallbackEl.hidden = false;
+      fallbackEl.innerHTML = renderPhotoSlotFallbackHtml(photo);
+    }
+  };
+
+  const syncLightbox = () => {
+    if (!activePhotos.length) return;
+    activeIndex = resolveGalleryIndex(activeIndex, activePhotos.length);
+    const photo = activePhotos[activeIndex];
+    const resolvedSrc = resolveAssetUrl(photo.path, baseUrl);
+    if (!resolvedSrc) {
+      imgEl?.removeAttribute?.('src');
+      showLightboxFallback(photo);
+    } else {
+      if (fallbackEl) {
+        fallbackEl.hidden = true;
+        fallbackEl.innerHTML = '';
+      }
+      if (imgEl) {
+        imgEl.hidden = false;
+        imgEl.setAttribute('src', resolvedSrc);
+        imgEl.setAttribute('alt', photo.alt);
+      }
+    }
+    if (captionEl) captionEl.textContent = photo.caption;
+    if (counterEl) counterEl.textContent = `${activeIndex + 1} / ${activePhotos.length}`;
+  };
+
+  const closeLightbox = () => {
+    if (typeof dialog.close === 'function') {
+      dialog.close();
+    } else {
+      dialog.open = false;
+      dialog.removeAttribute?.('open');
+      lastTrigger?.focus?.();
+    }
+  };
+
+  imgEl?.addEventListener('error', () => {
+    if (!dialog.open || !activePhotos.length) return;
+    const photo = activePhotos[activeIndex];
+    if (photo) showLightboxFallback(photo);
+  });
+
+  dialog.addEventListener('close', () => {
+    lastTrigger?.focus?.();
+  });
+
+  root.querySelectorAll('[data-gallery-open]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const chapterId = btn.getAttribute('data-gallery-open');
+      const chapter = JOURNEY_CHAPTERS.find((c) => c.id === chapterId);
+      if (!chapter?.gallery?.length) return;
+      lastTrigger = btn;
+      activePhotos = chapter.gallery;
+      const fromAttr = Number(btn.getAttribute('data-gallery-index'));
+      activeIndex = resolveGalleryIndex(fromAttr, activePhotos.length);
+      syncLightbox();
+      if (typeof dialog.showModal === 'function') {
+        dialog.showModal();
+      } else {
+        dialog.open = true;
+        dialog.setAttribute?.('open', '');
+      }
+    });
+  });
+
+  prevBtn?.addEventListener('click', () => {
+    activeIndex = resolveGalleryIndex(activeIndex - 1, activePhotos.length);
+    syncLightbox();
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    activeIndex = resolveGalleryIndex(activeIndex + 1, activePhotos.length);
+    syncLightbox();
+  });
+
+  closeBtn?.addEventListener('click', closeLightbox);
+
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) {
+      closeLightbox();
+    }
+  });
+
+  dialog.addEventListener('keydown', (event) => {
+    if (!dialog.open) return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault?.();
+      activeIndex = resolveGalleryIndex(activeIndex - 1, activePhotos.length);
+      syncLightbox();
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault?.();
+      activeIndex = resolveGalleryIndex(activeIndex + 1, activePhotos.length);
+      syncLightbox();
+    } else if (event.key === 'Escape' && typeof dialog.showModal !== 'function') {
+      event.preventDefault?.();
+      closeLightbox();
+    }
   });
 }

@@ -85,6 +85,45 @@ export const AUDIENCE_PATHS = [
   },
 ];
 
+const UG_FORMULA_STUDENT_GALLERY = [
+  {
+    id: 'journey-1-ug',
+    path: 'photos/journey-1-ug.jpg',
+    alt: 'Team MCET Renn holding the Formula Student Spain banner inside the pit garage',
+    caption: 'Team MCET Renn — Formula Student Spain Pit Garage',
+    theme: 'engineering',
+    recommendedAspect: 'landscape',
+    pageLocation: 'Journey — Chapter 1 (UG · Formula Student Spain)',
+  },
+  {
+    id: 'journey-1-ug-pit',
+    path: 'photos/journey-1-ug-pit.jpg',
+    alt: 'Team MCET Renn assembling and testing the Formula Student race car in the pit garage',
+    caption: 'Hands-On Race Car Prep in the Pit Garage',
+    theme: 'engineering',
+    recommendedAspect: 'landscape',
+    pageLocation: 'Journey — Chapter 1 (UG · Formula Student Spain)',
+  },
+  {
+    id: 'journey-1-ug-grid',
+    path: 'photos/journey-1-ug-grid.jpg',
+    alt: 'Aerial group photo of international Formula Student Spain teams and cars on the circuit grid',
+    caption: 'International Formula Student Spain Teams on the Circuit Grid',
+    theme: 'engineering',
+    recommendedAspect: 'landscape',
+    pageLocation: 'Journey — Chapter 1 (UG · Formula Student Spain)',
+  },
+  {
+    id: 'journey-1-ug-paddock',
+    path: 'photos/journey-1-ug-paddock.jpg',
+    alt: 'MCET Renn team members at the paddock barrier beside Hoosier racing slicks',
+    caption: 'Trackside Paddock — Team MCET Renn at Formula Student Spain',
+    theme: 'engineering',
+    recommendedAspect: 'landscape',
+    pageLocation: 'Journey — Chapter 1 (UG · Formula Student Spain)',
+  },
+];
+
 export const JOURNEY_CHAPTERS = [
   {
     id: 'ug-automobile',
@@ -93,19 +132,19 @@ export const JOURNEY_CHAPTERS = [
     role: 'B.E. in Automobile Engineering',
     organization: 'Dr. Mahalingam College of Engineering and Technology, Pollachi',
     summary:
-      'Built a strong mechanical and systems-engineering foundation—understanding how machines move, transfer energy, and solve physical problems reliably.',
+      'Built a strong mechanical and systems-engineering foundation—understanding how machines move, transfer energy, and solve physical problems reliably, including international motorsport teamwork through participation in Formula Student Spain with Team MCET Renn.',
     learned:
-      'Grounded engineering discipline, mechanical intuition, and how to break complex real-world systems down into testable parts.',
-    skillsUnlocked: ['Mechanical Systems', 'Automotive Engineering', 'Problem Solving', 'Engineering Design'],
-    photo: {
-      id: 'journey-1-ug',
-      path: 'photos/journey-1-ug.jpg',
-      alt: 'Undergraduate Automobile Engineering foundation at MCET Pollachi',
-      caption: 'Engineering Foundation — MCET, Pollachi',
-      theme: 'engineering',
-      recommendedAspect: 'landscape',
-      pageLocation: 'Journey — Chapter 1 (UG)',
-    },
+      'Grounded engineering discipline, mechanical intuition, and how to break complex real-world systems down into testable parts under competition deadlines.',
+    skillsUnlocked: [
+      'Mechanical Systems',
+      'Automotive Engineering',
+      'Formula Student Spain',
+      'Problem Solving',
+      'Engineering Design',
+    ],
+    galleryLabel: 'Participation in Formula Student Spain',
+    photo: UG_FORMULA_STUDENT_GALLERY[0],
+    gallery: UG_FORMULA_STUDENT_GALLERY,
   },
   {
     id: 'fiat-sales',
@@ -722,7 +761,7 @@ export const HOW_IT_WORKS_STEPS = [
 
 export const PHOTO_SLOTS_CATALOG = [
   PROFILE.portrait,
-  ...JOURNEY_CHAPTERS.map((chapter) => chapter.photo),
+  ...JOURNEY_CHAPTERS.flatMap((chapter) => (chapter.gallery?.length ? chapter.gallery : [chapter.photo])),
   ...FLAGSHIP_EVENTS.map((event) => event.photo),
   ...PORTFOLIO_ITEMS.map((item) => item.photo),
 ];

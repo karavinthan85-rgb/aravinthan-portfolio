@@ -660,6 +660,203 @@ button, input, select, textarea {
   color: var(--ink-subtle);
 }
 
+/* Multi-Photo Gallery & Lightbox */
+.photo-gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.photo-gallery-trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+  border-radius: var(--radius-md);
+  text-align: left;
+}
+
+.photo-gallery-trigger .photo-slot-img {
+  transition: transform 220ms ease;
+}
+
+.photo-gallery-trigger:hover .photo-slot-img {
+  transform: scale(1.02);
+}
+
+.photo-gallery-trigger:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+
+.photo-gallery-badge {
+  position: absolute;
+  right: 0.6rem;
+  bottom: 0.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 42, 0.84);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+
+.photo-gallery-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+  padding: 0 0.1rem;
+}
+
+.photo-gallery-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--teal-dark);
+}
+
+.photo-gallery-caption {
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+  line-height: 1.4;
+}
+
+.photo-gallery-thumbs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45rem;
+}
+
+.photo-thumb {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-warm);
+  cursor: pointer;
+  opacity: 0.76;
+  transition: border-color 150ms ease, opacity 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+}
+
+.photo-thumb:hover {
+  opacity: 1;
+  border-color: var(--teal);
+  transform: translateY(-1px);
+}
+
+.photo-thumb[aria-pressed='true'] {
+  opacity: 1;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 2px rgba(14, 116, 144, 0.22);
+}
+
+.photo-thumb:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.photo-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.photo-thumb-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #f0f9ff 0%, #ecfeff 50%, #f4efe6 100%);
+  color: var(--teal-dark);
+}
+
+.photo-thumb-fallback svg {
+  width: 20px;
+  height: 20px;
+}
+
+.lightbox-dialog {
+  width: min(92vw, 960px);
+  max-width: 960px;
+  max-height: 92vh;
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+}
+
+.lightbox-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+.lightbox-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem;
+}
+
+.lightbox-fallback {
+  aspect-ratio: 4 / 3;
+  max-height: 68vh;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.lightbox-header,
+.lightbox-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.lightbox-counter {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--teal-dark);
+}
+
+.lightbox-img {
+  width: 100%;
+  max-height: 68vh;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+  background: #0f172a;
+  display: block;
+}
+
+.lightbox-caption {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.lightbox-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
 /* Journey Timeline */
 .jump-bar {
   display: flex;

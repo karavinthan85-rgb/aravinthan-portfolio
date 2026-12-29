@@ -24,6 +24,7 @@ const SLOTS_BY_ID = new Map(PHOTO_SLOTS_CATALOG.map((slot) => [slot.id, slot]));
 export function createAppState() {
   return {
     menuOpen: false,
+    journey: { selectedPhotoByChapter: {} },
     achievements: { season: 'ALL', category: 'ALL' },
     projects: { activeTab: 'all' },
     classes: {
@@ -112,7 +113,10 @@ export function renderAppAtRoute({
 
   switch (resolved) {
     case '/journey':
-      bodyHtml = renderJourneyPageHtml(renderOpts);
+      bodyHtml = renderJourneyPageHtml({
+        ...renderOpts,
+        selectedPhotoByChapter: state.journey?.selectedPhotoByChapter ?? {},
+      });
       break;
     case '/achievements':
       bodyHtml = renderAchievementsPageHtml({
@@ -212,7 +216,14 @@ export function mountApp(root, options = {}) {
     });
 
     if (route === '/journey') {
-      bindJourneyPageEvents(root);
+      bindJourneyPageEvents(root, {
+        getState: () => state.journey,
+        setState: (next) => {
+          state.journey = next;
+        },
+        rerender: (sel) => render(false, sel),
+        baseUrl: basePath,
+      });
     } else if (route === '/achievements') {
       bindAchievementsPageEvents(root, {
         getState: () => state.achievements,
