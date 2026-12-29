@@ -64,18 +64,21 @@ describe('JourneyPage', () => {
     assert.equal(skillGroups.length, 5);
   });
 
-  it('renders Formula Student Spain 4-photo gallery for Chapter 01, respects selectedPhotoByChapter and baseUrl, omits empty lightbox src, and keeps chapters 02-07 single-photo', () => {
+  it('renders Formula Student Spain (4-photo) and Cinema AD (3-photo) galleries, respects selectedPhotoByChapter and baseUrl, omits empty lightbox src, and keeps other chapters single-photo', () => {
     const html = renderJourneyPageHtml({
       baseUrl: '/aravinthan-portfolio/',
       useHash: false,
       basePath: '/aravinthan-portfolio/',
-      selectedPhotoByChapter: { 'ug-automobile': 2 },
+      selectedPhotoByChapter: { 'ug-automobile': 2, 'cinema-direction': 1 },
     });
 
     assert.match(html, /Participation in Formula Student Spain 2014/);
     assert.match(html, /src="\/aravinthan-portfolio\/photos\/journey-1-ug-grid\.jpg"/);
     assert.match(html, /data-gallery-chapter="ug-automobile"[^>]*data-gallery-thumb="2"[^>]*aria-pressed="true"/);
-    assert.equal((html.match(/data-gallery-thumb="/g) ?? []).length, 4);
+    assert.match(html, /On Set as Assistant Director/);
+    assert.match(html, /src="\/aravinthan-portfolio\/photos\/journey-5-cinema-nandhan\.jpg"/);
+    assert.match(html, /data-gallery-chapter="cinema-direction"[^>]*data-gallery-thumb="1"[^>]*aria-pressed="true"/);
+    assert.equal((html.match(/data-gallery-thumb="/g) ?? []).length, 7);
     assert.match(html, /<dialog\b[^>]*data-lightbox-dialog/);
     assert.doesNotMatch(html, /data-lightbox-img[^>]*src=""/);
     assert.match(html, /data-lightbox-fallback/);

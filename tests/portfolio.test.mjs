@@ -64,7 +64,7 @@ describe('portfolio data fidelity', () => {
   it('includes Formula Student Spain gallery with 4 photos under UG Automobile Engineering and registers all in PHOTO_SLOTS_CATALOG', () => {
     const ug = JOURNEY_CHAPTERS.find((c) => c.id === 'ug-automobile');
     assert.ok(ug);
-    assert.equal(ug.galleryLabel, 'Participation in Formula Student Spain');
+    assert.equal(ug.galleryLabel, 'Participation in Formula Student Spain 2014');
     assert.equal(ug.gallery?.length, 4);
     assert.equal(ug.gallery[0].id, ug.photo.id);
     assert.deepEqual(
@@ -79,6 +79,26 @@ describe('portfolio data fidelity', () => {
     assert.match(ug.summary, /Formula Student Spain/);
     const catalogIds = new Set(PHOTO_SLOTS_CATALOG.map((s) => s.id));
     for (const slot of ug.gallery) {
+      assert.ok(catalogIds.has(slot.id), `Missing ${slot.id} in PHOTO_SLOTS_CATALOG`);
+    }
+  });
+
+  it('includes Assistant Director cinema gallery with 3 photos under Chapter 05 and registers all in PHOTO_SLOTS_CATALOG', () => {
+    const cinema = JOURNEY_CHAPTERS.find((c) => c.id === 'cinema-direction');
+    assert.ok(cinema);
+    assert.equal(cinema.galleryLabel, 'On Set as Assistant Director');
+    assert.equal(cinema.gallery?.length, 3);
+    assert.equal(cinema.gallery[0].id, cinema.photo.id);
+    assert.deepEqual(
+      cinema.gallery.map((s) => s.path),
+      [
+        'photos/journey-5-cinema.jpg',
+        'photos/journey-5-cinema-nandhan.jpg',
+        'photos/journey-5-cinema-hindi-film.jpg',
+      ],
+    );
+    const catalogIds = new Set(PHOTO_SLOTS_CATALOG.map((s) => s.id));
+    for (const slot of cinema.gallery) {
       assert.ok(catalogIds.has(slot.id), `Missing ${slot.id} in PHOTO_SLOTS_CATALOG`);
     }
   });

@@ -48,6 +48,7 @@ describe('WCAG AA color contrast', () => {
 
   it('defines multi-photo gallery, active thumbnail, and lightbox dialog styles', () => {
     assert.match(css, /\.photo-gallery\s*\{/);
+    assert.match(css, /\.photo-gallery-thumbs\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit,\s*minmax\(0,\s*1fr\)\);/);
     assert.match(css, /\.photo-thumb\[aria-pressed='true'\]\s*\{/);
     assert.match(css, /\.photo-thumb-fallback\s*\{/);
     assert.match(css, /\.lightbox-dialog\s*\{[^}]*padding:\s*0;/);
