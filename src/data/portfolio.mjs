@@ -124,6 +124,36 @@ const UG_FORMULA_STUDENT_GALLERY = [
   },
 ];
 
+const CINEMA_AD_GALLERY = [
+  {
+    id: 'journey-5-cinema',
+    path: 'photos/journey-5-cinema.jpg',
+    alt: 'Cast and crew night shoot on the set of Thittam Irandu',
+    caption: 'Assistant Director — Thittam Irandu (On-Set Crew)',
+    theme: 'cinema',
+    recommendedAspect: 'landscape',
+    pageLocation: 'Journey — Chapter 5 (Cinema AD · Thittam Irandu)',
+  },
+  {
+    id: 'journey-5-cinema-nandhan',
+    path: 'photos/journey-5-cinema-nandhan.jpg',
+    alt: 'Cast and crew group photo for the Tamil feature film Nandhan',
+    caption: 'Assistant Director — Nandhan (Cast & Crew)',
+    theme: 'cinema',
+    recommendedAspect: 'landscape',
+    pageLocation: 'Journey — Chapter 5 (Cinema AD · Nandhan)',
+  },
+  {
+    id: 'journey-5-cinema-hindi-film',
+    path: 'photos/journey-5-cinema-hindi-film.jpg',
+    alt: 'On-set photo with script as Assistant Director on a Hindi feature film',
+    caption: 'Assistant Director — Hindi Feature Film (On Set)',
+    theme: 'cinema',
+    recommendedAspect: 'landscape',
+    pageLocation: 'Journey — Chapter 5 (Cinema AD · Hindi Film)',
+  },
+];
+
 export const JOURNEY_CHAPTERS = [
   {
     id: 'ug-automobile',
@@ -142,7 +172,7 @@ export const JOURNEY_CHAPTERS = [
       'Problem Solving',
       'Engineering Design',
     ],
-    galleryLabel: 'Participation in Formula Student Spain',
+    galleryLabel: 'Participation in Formula Student Spain 2014',
     photo: UG_FORMULA_STUDENT_GALLERY[0],
     gallery: UG_FORMULA_STUDENT_GALLERY,
   },
@@ -220,15 +250,9 @@ export const JOURNEY_CHAPTERS = [
     learned:
       'Directing crews under live production timelines sharpened my storytelling, pacing, and team orchestration—the exact craft I now bring to coaching competition pitches and staging inter-school robotics festivals.',
     skillsUnlocked: ['Visual Storytelling', 'Script & Narrative Craft', 'Crew & Event Direction', 'Calm Under Pressure'],
-    photo: {
-      id: 'journey-5-cinema',
-      path: 'photos/journey-5-cinema.jpg',
-      alt: 'Assistant Director across 3 Tamil feature films',
-      caption: 'Storytelling & Direction — 3 Tamil Feature Films',
-      theme: 'cinema',
-      recommendedAspect: 'landscape',
-      pageLocation: 'Journey — Chapter 5 (Cinema AD)',
-    },
+    galleryLabel: 'On Set as Assistant Director',
+    photo: CINEMA_AD_GALLERY[0],
+    gallery: CINEMA_AD_GALLERY,
   },
   {
     id: 'srm-robotics-lead',

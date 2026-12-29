@@ -20,7 +20,9 @@ Every photo slot across your portfolio automatically shows tailored visual artwo
 | `journey-2-fiat.jpg` | Journey — Chapter 2 (FIAT Sales) | Landscape (4:3) | 960 × 720 px |
 | `journey-3-riverside.jpg` | Journey — Chapter 3 (Riverside 3D Trainer) | Landscape (4:3) | 960 × 720 px |
 | `journey-4-mindbox.jpg` | Journey — Chapter 4 (SRM Mindbox Faculty) | Landscape (4:3) | 960 × 720 px |
-| `journey-5-cinema.jpg` | Journey — Chapter 5 (Tamil Cinema AD) | Landscape (4:3) | 960 × 720 px |
+| `journey-5-cinema.jpg` | Journey — Chapter 5 (Cinema AD · Thittam Irandu) | Landscape (4:3) | 960 × 720 px |
+| `journey-5-cinema-nandhan.jpg` | Journey — Chapter 5 (Cinema AD · Nandhan) | Landscape (4:3) | 960 × 720 px |
+| `journey-5-cinema-hindi-film.jpg` | Journey — Chapter 5 (Cinema AD · Hindi Film) | Landscape (4:3) | 960 × 720 px |
 | `journey-6-robotics.jpg` | Journey — Chapter 6 (SRM Robotics Lead) | Landscape (4:3) | 960 × 720 px |
 | `journey-7-horizon.jpg` | Journey — Chapter 7 (MBA & Maker Academy) | Landscape (4:3) | 960 × 720 px |
 | `event-innovatem-2026.jpg` | Wins & Events — Innovatem 2026 | Wide (16:9) | 1280 × 720 px |
