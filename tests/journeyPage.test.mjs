@@ -7,6 +7,9 @@ function createMockElement(attrs = {}) {
   return {
     attrs: { ...attrs },
     textContent: '',
+    innerHTML: '',
+    hidden: false,
+    focusedCount: 0,
     open: false,
     getAttribute(name) {
       return Object.prototype.hasOwnProperty.call(this.attrs, name) ? this.attrs[name] : null;
@@ -16,6 +19,9 @@ function createMockElement(attrs = {}) {
     },
     removeAttribute(name) {
       delete this.attrs[name];
+    },
+    focus() {
+      this.focusedCount += 1;
     },
     addEventListener(type, fn) {
       if (!listeners.has(type)) listeners.set(type, []);
@@ -31,6 +37,7 @@ function createMockElement(attrs = {}) {
     },
     close() {
       this.open = false;
+      this.dispatch('close');
     },
   };
 }
@@ -57,7 +64,7 @@ describe('JourneyPage', () => {
     assert.equal(skillGroups.length, 5);
   });
 
-  it('renders Formula Student Spain 4-photo gallery for Chapter 01, respects selectedPhotoByChapter and baseUrl, and keeps chapters 02-07 single-photo', () => {
+  it('renders Formula Student Spain 4-photo gallery for Chapter 01, respects selectedPhotoByChapter and baseUrl, omits empty lightbox src, and keeps chapters 02-07 single-photo', () => {
     const html = renderJourneyPageHtml({
       baseUrl: '/aravinthan-portfolio/',
       useHash: false,
@@ -70,11 +77,13 @@ describe('JourneyPage', () => {
     assert.match(html, /data-gallery-chapter="ug-automobile"[^>]*data-gallery-thumb="2"[^>]*aria-pressed="true"/);
     assert.equal((html.match(/data-gallery-thumb="/g) ?? []).length, 4);
     assert.match(html, /<dialog\b[^>]*data-lightbox-dialog/);
+    assert.doesNotMatch(html, /data-lightbox-img[^>]*src=""/);
+    assert.match(html, /data-lightbox-fallback/);
     assert.match(html, /data-photo-slot="journey-2-fiat"/);
     assert.doesNotMatch(html, /data-gallery-chapter="fiat-sales"/);
   });
 
-  it('wires thumbnail switching with focus selector and lightbox open/wrap-around/close events', () => {
+  it('wires thumbnail switching, lightbox navigation, broken-image fallback, focus return, and fallback Escape handling', () => {
     let journeyState = { selectedPhotoByChapter: { 'ug-automobile': 0 } };
     const rerendered = [];
 
@@ -88,6 +97,8 @@ describe('JourneyPage', () => {
     });
     const dialog = createMockElement({ 'data-lightbox-dialog': '' });
     const imgEl = createMockElement();
+    const fallbackEl = createMockElement();
+    fallbackEl.hidden = true;
     const captionEl = createMockElement();
     const counterEl = createMockElement();
     const prevBtn = createMockElement();
@@ -96,6 +107,7 @@ describe('JourneyPage', () => {
 
     dialog.querySelector = (sel) => ({
       '[data-lightbox-img]': imgEl,
+      '[data-lightbox-fallback]': fallbackEl,
       '[data-lightbox-caption]': captionEl,
       '[data-lightbox-counter]': counterEl,
       '[data-lightbox-prev]': prevBtn,
@@ -131,23 +143,54 @@ describe('JourneyPage', () => {
 
     openBtn.dispatch('click');
     assert.equal(dialog.open, true);
+    assert.equal(imgEl.hidden, false);
+    assert.equal(fallbackEl.hidden, true);
     assert.equal(imgEl.getAttribute('src'), '/aravinthan-portfolio/photos/journey-1-ug.jpg');
     assert.equal(counterEl.textContent, '1 / 4');
 
+    // Broken image inside lightbox shows themed fallback without raw filename
+    imgEl.dispatch('error');
+    assert.equal(imgEl.hidden, true);
+    assert.equal(fallbackEl.hidden, false);
+    assert.match(fallbackEl.innerHTML, /photo-slot-fallback/);
+    assert.doesNotMatch(fallbackEl.innerHTML, /journey-1-ug\.jpg/);
+
+    // Stepping recovers img visibility and wraps cleanly
     prevBtn.dispatch('click');
+    assert.equal(imgEl.hidden, false);
+    assert.equal(fallbackEl.hidden, true);
     assert.equal(imgEl.getAttribute('src'), '/aravinthan-portfolio/photos/journey-1-ug-paddock.jpg');
     assert.equal(counterEl.textContent, '4 / 4');
 
-    nextBtn.dispatch('click');
+    dialog.dispatch('keydown', { key: 'ArrowRight' });
     assert.equal(imgEl.getAttribute('src'), '/aravinthan-portfolio/photos/journey-1-ug.jpg');
     assert.equal(counterEl.textContent, '1 / 4');
 
+    dialog.dispatch('keydown', { key: 'ArrowLeft' });
+    assert.equal(counterEl.textContent, '4 / 4');
+
+    // Closing via backdrop returns focus to trigger button
+    const focusBeforeBackdrop = openBtn.focusedCount;
     dialog.dispatch('click', { target: dialog });
     assert.equal(dialog.open, false);
+    assert.equal(openBtn.focusedCount, focusBeforeBackdrop + 1);
 
+    // Closing via Close button returns focus to trigger button
     openBtn.dispatch('click');
     assert.equal(dialog.open, true);
+    const focusBeforeClose = openBtn.focusedCount;
     closeBtn.dispatch('click');
     assert.equal(dialog.open, false);
+    assert.equal(openBtn.focusedCount, focusBeforeClose + 1);
+
+    // Fallback mode (without showModal/close) closes on Escape and restores focus
+    dialog.showModal = undefined;
+    dialog.close = undefined;
+    openBtn.dispatch('click');
+    assert.equal(dialog.open, true);
+    const focusBeforeEsc = openBtn.focusedCount;
+    dialog.dispatch('keydown', { key: 'Escape' });
+    assert.equal(dialog.open, false);
+    assert.equal(openBtn.focusedCount, focusBeforeEsc + 1);
   });
 });

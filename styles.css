@@ -773,12 +773,28 @@ button, input, select, textarea {
   display: block;
 }
 
+.photo-thumb-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(145deg, #f0f9ff 0%, #ecfeff 50%, #f4efe6 100%);
+  color: var(--teal-dark);
+}
+
+.photo-thumb-fallback svg {
+  width: 20px;
+  height: 20px;
+}
+
 .lightbox-dialog {
   width: min(92vw, 960px);
   max-width: 960px;
   max-height: 92vh;
   margin: auto;
-  padding: 1rem;
+  padding: 0;
+  overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -795,6 +811,15 @@ button, input, select, textarea {
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
+  padding: 1rem;
+}
+
+.lightbox-fallback {
+  aspect-ratio: 4 / 3;
+  max-height: 68vh;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border);
 }
 
 .lightbox-header,

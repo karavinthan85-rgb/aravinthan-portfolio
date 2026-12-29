@@ -8,6 +8,7 @@ import { resolveAssetUrl } from '../lib/assets.mjs';
 import { ICONS } from '../components/icons.mjs';
 import {
   renderPhotoSlotHtml,
+  renderPhotoSlotFallbackHtml,
   renderPhotoGalleryHtml,
   resolveGalleryIndex,
 } from '../components/photoSlot.mjs';
@@ -185,7 +186,8 @@ export function renderJourneyPageHtml({
             ${ICONS.close(18)} Close
           </button>
         </div>
-        <img class="lightbox-img" data-lightbox-img src="" alt="" />
+        <img class="lightbox-img" data-lightbox-img alt="" />
+        <div class="lightbox-fallback" data-lightbox-fallback hidden></div>
         <div class="lightbox-footer">
           <p class="lightbox-caption" data-lightbox-caption></p>
           <div class="lightbox-controls">
@@ -235,6 +237,7 @@ export function bindJourneyPageEvents(
   if (!dialog) return;
 
   const imgEl = dialog.querySelector('[data-lightbox-img]');
+  const fallbackEl = dialog.querySelector('[data-lightbox-fallback]');
   const captionEl = dialog.querySelector('[data-lightbox-caption]');
   const counterEl = dialog.querySelector('[data-lightbox-counter]');
   const prevBtn = dialog.querySelector('[data-lightbox-prev]');
@@ -243,14 +246,34 @@ export function bindJourneyPageEvents(
 
   let activePhotos = [];
   let activeIndex = 0;
+  let lastTrigger = null;
+
+  const showLightboxFallback = (photo) => {
+    if (imgEl) imgEl.hidden = true;
+    if (fallbackEl) {
+      fallbackEl.hidden = false;
+      fallbackEl.innerHTML = renderPhotoSlotFallbackHtml(photo);
+    }
+  };
 
   const syncLightbox = () => {
     if (!activePhotos.length) return;
     activeIndex = resolveGalleryIndex(activeIndex, activePhotos.length);
     const photo = activePhotos[activeIndex];
-    if (imgEl) {
-      imgEl.setAttribute('src', resolveAssetUrl(photo.path, baseUrl));
-      imgEl.setAttribute('alt', photo.alt);
+    const resolvedSrc = resolveAssetUrl(photo.path, baseUrl);
+    if (!resolvedSrc) {
+      imgEl?.removeAttribute?.('src');
+      showLightboxFallback(photo);
+    } else {
+      if (fallbackEl) {
+        fallbackEl.hidden = true;
+        fallbackEl.innerHTML = '';
+      }
+      if (imgEl) {
+        imgEl.hidden = false;
+        imgEl.setAttribute('src', resolvedSrc);
+        imgEl.setAttribute('alt', photo.alt);
+      }
     }
     if (captionEl) captionEl.textContent = photo.caption;
     if (counterEl) counterEl.textContent = `${activeIndex + 1} / ${activePhotos.length}`;
@@ -262,14 +285,26 @@ export function bindJourneyPageEvents(
     } else {
       dialog.open = false;
       dialog.removeAttribute?.('open');
+      lastTrigger?.focus?.();
     }
   };
+
+  imgEl?.addEventListener('error', () => {
+    if (!dialog.open || !activePhotos.length) return;
+    const photo = activePhotos[activeIndex];
+    if (photo) showLightboxFallback(photo);
+  });
+
+  dialog.addEventListener('close', () => {
+    lastTrigger?.focus?.();
+  });
 
   root.querySelectorAll('[data-gallery-open]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const chapterId = btn.getAttribute('data-gallery-open');
       const chapter = JOURNEY_CHAPTERS.find((c) => c.id === chapterId);
       if (!chapter?.gallery?.length) return;
+      lastTrigger = btn;
       activePhotos = chapter.gallery;
       const fromAttr = Number(btn.getAttribute('data-gallery-index'));
       activeIndex = resolveGalleryIndex(fromAttr, activePhotos.length);
@@ -311,6 +346,9 @@ export function bindJourneyPageEvents(
       event.preventDefault?.();
       activeIndex = resolveGalleryIndex(activeIndex + 1, activePhotos.length);
       syncLightbox();
+    } else if (event.key === 'Escape' && typeof dialog.showModal !== 'function') {
+      event.preventDefault?.();
+      closeLightbox();
     }
   });
 }

@@ -62,6 +62,16 @@ export function handlePhotoSlotError(container, slot) {
   container.innerHTML = renderPhotoSlotFallbackHtml(slot);
 }
 
+export function renderPhotoThumbFallbackHtml(slot) {
+  const visual = THEME_VISUALS[slot.theme] ?? THEME_VISUALS.robotics;
+  return `<span class="photo-thumb-fallback theme-${escapeHtml(slot.theme)}" aria-hidden="true">${visual.icon()}</span>`;
+}
+
+export function handlePhotoThumbError(container, slot) {
+  if (!container) return;
+  container.innerHTML = renderPhotoThumbFallbackHtml(slot);
+}
+
 export function attachPhotoSlotFallbacks(root, slotsById) {
   if (!root || typeof root.querySelectorAll !== 'function') return;
   const images = root.querySelectorAll('[data-photo-slot] img.photo-slot-img');
@@ -72,6 +82,21 @@ export function attachPhotoSlotFallbacks(root, slotsById) {
     if (!slot) return;
 
     const triggerFallback = () => handlePhotoSlotError(container, slot);
+    if (img.complete && img.naturalWidth === 0) {
+      triggerFallback();
+    } else {
+      img.addEventListener('error', triggerFallback, { once: true });
+    }
+  });
+
+  const thumbImages = root.querySelectorAll('[data-photo-thumb-slot] img.photo-thumb-img');
+  thumbImages.forEach((img) => {
+    const container = img.closest('[data-photo-thumb-slot]');
+    const slotId = container?.getAttribute('data-photo-thumb-slot');
+    const slot = slotId ? slotsById.get(slotId) : null;
+    if (!slot) return;
+
+    const triggerFallback = () => handlePhotoThumbError(container, slot);
     if (img.complete && img.naturalWidth === 0) {
       triggerFallback();
     } else {
@@ -126,22 +151,26 @@ export function renderPhotoGalleryHtml(
           .map((photo, idx) => {
             const thumbSrc = resolveAssetUrl(photo.path, baseUrl);
             const isActive = idx === safeIndex;
-            return `
-              <button
-                type="button"
-                class="photo-thumb"
-                data-gallery-chapter="${escapeHtml(chapterId)}"
-                data-gallery-thumb="${idx}"
-                aria-pressed="${isActive ? 'true' : 'false'}"
-                aria-label="${escapeHtml(`Show photo ${idx + 1} of ${photos.length}: ${photo.caption}`)}"
-              >
-                <img
+            const thumbInner = thumbSrc
+              ? `<img
                   class="photo-thumb-img"
                   src="${escapeHtml(thumbSrc)}"
                   alt="${escapeHtml(photo.alt)}"
                   loading="lazy"
                   decoding="async"
-                />
+                />`
+              : renderPhotoThumbFallbackHtml(photo);
+            return `
+              <button
+                type="button"
+                class="photo-thumb"
+                data-photo-thumb-slot="${escapeHtml(photo.id)}"
+                data-gallery-chapter="${escapeHtml(chapterId)}"
+                data-gallery-thumb="${idx}"
+                aria-pressed="${isActive ? 'true' : 'false'}"
+                aria-label="${escapeHtml(`Show photo ${idx + 1} of ${photos.length}: ${photo.caption}`)}"
+              >
+                ${thumbInner}
               </button>
             `.trim();
           })
