@@ -72,7 +72,7 @@ describe('JourneyPage', () => {
       selectedPhotoByChapter: { 'ug-automobile': 2 },
     });
 
-    assert.match(html, /Participation in Formula Student Spain/);
+    assert.match(html, /Participation in Formula Student Spain 2014/);
     assert.match(html, /src="\/aravinthan-portfolio\/photos\/journey-1-ug-grid\.jpg"/);
     assert.match(html, /data-gallery-chapter="ug-automobile"[^>]*data-gallery-thumb="2"[^>]*aria-pressed="true"/);
     assert.equal((html.match(/data-gallery-thumb="/g) ?? []).length, 4);
