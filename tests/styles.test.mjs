@@ -45,4 +45,11 @@ describe('WCAG AA color contrast', () => {
     assert.ok(contrastRatio(inkSubtle, canvas) >= 4.5);
     assert.ok(contrastRatio(inkSubtle, surfaceWarm) >= 4.5);
   });
+
+  it('defines multi-photo gallery, active thumbnail, and lightbox dialog styles', () => {
+    assert.match(css, /\.photo-gallery\s*\{/);
+    assert.match(css, /\.photo-thumb\[aria-pressed='true'\]\s*\{/);
+    assert.match(css, /\.lightbox-dialog\s*\{/);
+    assert.match(css, /\.lightbox-dialog::backdrop\s*\{/);
+  });
 });
